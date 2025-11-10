@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modern Invoice Generator</title>
+  <!-- Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    :root {
+      --primary: #b32020;
+      --primary-dark: #8b1a1a;
+      --gray: #f8f9fa;
+      --dark: #343a40;
+      --light: #fff;
+      --shadow: 0 10px 30px rgba(0,0,0,0.1);
+      --radius: 12px;
+      --transition: all 0.3s ease;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: auto;
+      background: var(--light);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 30px 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      opacity: 0.9;
+      font-size: 1.1rem;
+    }
+
+    .form-container {
+      padding: 30px;
+      background: white;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+      margin-bottom: 30px;
+    }
+
+    .form-group {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      font-size: 0.95rem;
+      color: #666;
+      pointer-events: none;
+      transition: var(--transition);
+      background: white;
+      padding: 0 5px;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: var(--radius);
+      font-size: 1rem;
+      transition: var(--transition);
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(179, 32, 32, 0.1);
+    }
+
+    .form-group input:focus + label,
+    .form-group input:not(:placeholder-shown) + label,
+    .form-group textarea:focus + label,
+    .form-group textarea:not(:placeholder-shown) + label {
+      top: -10px;
+      font-size: 0.8rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .section-title {
+      font-size: 1.4rem;
+      color: var(--dark);
+      margin: 30px 0 15px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--primary);
+      display: inline-block;
+    }
+
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      background: white;
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    }
+
+    .items-table th {
+      background: var(--primary);
+      color: white;
+      padding: 15px;
+      text-align: left;
+    }
+
+    .items-table td {
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .items-table input {
+      border: 1px solid #ddd;
+      padding: 8px;
+      border-radius: 6px;
+      width: 100%;
+    }
+
+    .items-table .lineTotal {
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      margin: 8px 4px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(179, 32, 32, 0.3);
+    }
+
+    .btn-add {
+      background: #28a745;
+      color: white;
+    }
+
+    .btn-remove {
+      background: #dc3545;
+      color: white;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+    }
+
+    .totals-box {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: var(--radius);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+      margin: 30px 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+    }
+
+    .generate-btn {
+      display: block;
+      width: 100%;
+      max-width: 400px;
+      margin: 40px auto;
+      padding: 18px;
+      font-size: 1.3rem;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    }
+
+    /* Mobile adjustments */
+    @media (max-width: 768px) {
+      header h1 { font-size: 1.8rem; }
+      .form-container { padding: 20px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .items-table { font-size: 0.9rem; }
+      .items-table th, .items-table td { padding: 10px 6px; }
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 10px; }
+      header { padding: 20px 15px; }
+      .btn { padding: 10px 16px; font-size: 0.9rem; }
+    }
+
+    /* Hidden PDF Template */
+    #invoice {
+      display: none;
+      width: 210mm;
+      min-height: 297mm;
+      padding: 20mm;
+      background: white;
+      font-family: 'Inter', Arial, sans-serif;
+      color: #333;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+
+    .pdf-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 20px 25px;
+      border-radius: 16px 16px 0 0;
+      margin: -20mm -20mm 25px -20mm;
+      position: relative;
+      box-shadow: 0 8px 20px rgba(179, 32, 32, 0.3);
+    }
+
+    .pdf-header h1 {
+      font-size: 2.8rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .pdf-logo {
+      position: absolute;
+      top: 15px; right: 25px;
+      width: 90px; height: 90px;
+      background: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 1.4rem;
+      color: var(--primary);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    }
+
+    .pdf-info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin: 30px 0;
+      font-size: 0.95rem;
+    }
+
+    .pdf-info-box {
+      background: #f8f9fa;
+      padding: 18px;
+      border-radius: var(--radius);
+      border-left: 5px solid var(--primary);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+    }
+
+    .pdf-info-box strong {
+      display: block;
+      font-size: 1.1rem;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .pdf-date-invoice {
+      text-align: right;
+      font-size: 0.95rem;
+      margin-top: -60px;
+    }
+
+    .pdf-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 30px 0;
+      font-size: 0.95rem;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .pdf-table th {
+      background: var(--primary);
+      color: white;
+      padding: 16px 12px;
+      text-align: left;
+    }
+
+    .pdf-table td {
+      padding: 14px 12px;
+      background: white;
+      border-bottom: 1px solid #eee;
+    }
+
+    .pdf-table tr:last-child td { border-bottom: none; }
+
+    .pdf-totals {
+      float: right;
+      width: 45%;
+      background: #f8f9fa;
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+      margin-top: 30px;
+    }
+
+    .pdf-totals tr td {
+      padding: 12px 20px;
+      text-align: right;
+    }
+
+    .pdf-totals tr td:first-child { text-align: left; font-weight: 600; }
+
+    .pdf-total-row {
+      background: var(--primary) !important;
+      color: white;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .pdf-total-row td { padding: 16px 20px; }
+
+    .pdf-remarks {
+      margin-top: 50px;
+      padding: 20px;
+      background: #f0f8ff;
+      border-radius: var(--radius);
+      border-left: 5px solid var(--primary);
+      font-style: italic;
+    }
+
+    .pdf-balance-due {
+      margin-top: 40px;
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: #fff5f5;
+      padding: 20px;
+      border-radius: var(--radius);
+      box-shadow: 0 8px 25px rgba(179, 32, 32, 0.15);
+    }
+
+    .clearfix::after { content: ""; clear: both; display: table; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1><i class="fas fa-file-invoice-dollar"></i> Invoice Generator</h1>
+      <p>Create professional invoices in seconds</p>
+    </header>
+
+    <div class="form-container">
+      <div class="form-grid">
+        <!-- Company Info -->
+        <div>
+          <h3 class="section-title">Your Company</h3>
+          <div class="form-group">
+            <input type="text" id="companyName" value="Your Company Name" placeholder=" " required>
+            <label>Company Name</label>
+          </div>
+          <div class="form-group">
+            <input type="text" id="companyAddress" value="123 Street Address" placeholder=" ">
+            <label>Address</label>
+          </div>
+          <div class="form-group">
+            <input type="text" id="companyCity" value="City, State, ZIPost" placeholder=" ">
+            <label>City, State, ZIP</label>
+          </div>
+          <div class="form-group">
+            <input type="text" id="companyPhone" value="+123 456 7890" placeholder=" ">
+            <label>Phone</label>
+          </div>
+          <div class="form-group">
+            <input type="email" id="companyEmail" value="email@company.com" placeholder=" ">
+            <label>Email</label>
+          </div>
+        </div>
+
+        <!-- Invoice Details -->
+        <div>
+          <h3 class="section-title">Invoice Details</h3>
+          <div class="form-group">
+            <input type="text" id="invoiceNo" value="INV-001" placeholder=" ">
+            <label>Invoice No.</label>
+          </div>
+          <div class="form-group">
+            <input type="date" id="invoiceDate" placeholder=" ">
+            <label>Date</label>
+          </div>
+          <div class="form-group">
+            <input type="text" id="paymentTerms" value="Due on receipt, due in 30 days" placeholder=" ">
+            <label>Payment Terms</label>
+          </div>
+        </div>
+
+        <!-- Bill To -->
+        <div>
+          <h3 class="section-title">Bill To</h3>
+          <div class="form-group">
+            <input type="text" id="billName" value="Client Name" placeholder=" ">
+            <label>Client Name</label>
+          </div>
+          <div class="form-group">
+            <input type="text" id="billCompany" value="Client Company Ltd" placeholder=" ">
+            <label>Company</label>
+          </div>
+          <div class="form-group">
+            <input type="text" id="billAddress" value="456 Client Street" placeholder=" ">
+            <label>Address</label>
+          </div>
+          <div class="form-group">
+            <input type="text" id="billPhone" value="+987 654 3210" placeholder=" ">
+            <label>Phone</label>
+          </div>
+          <div class="form-group">
+            <input type="email" id="billEmail" value="client@email.com" placeholder=" ">
+            <label>Email</label>
+          </div>
+        </div>
+
+        <!-- Ship To -->
+        <div>
+          <h3 class="section-title">Ship To <small>(optional)</small></h3>
+          <div class="form-group">
+            <input type="text" id="shipName" placeholder="Leave empty to copy Bill To">
+            <label>Client Name</label>
+          </div>
+          <div class="form-group">
+            <input type="text" id="shipCompany" placeholder=" ">
+            <label>Company</label>
+          </div>
+          <div class="form-group">
+            <input type="text" id="shipAddress" placeholder=" ">
+            <label>Address</label>
+          </div>
+          <div class="form-group">
+            <input type="text" id="shipPhone" placeholder=" ">
+            <label>Phone</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Items -->
+      <h3 class="section-title">Invoice Items</h3>
+      <table class="items-table" id="itemsTable">
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th style="width:80px;">Qty</th>
+            <th style="width:120px;">Unit Price</th>
+            <th style="width:100px;">Total</th>
+            <th style="width:50px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="text" class="desc" value="Website Design & Development"></td>
+            <td><input type="number" class="qty" value="1" min="1"></td>
+            <td><input type="number" class="price" value="2500.00" step="0.01"></td>
+            <td class="lineTotal">2500.00</td>
+            <td><button type="button" class="btn btn-remove" onclick="removeRow(this)">×</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <button type="button" class="btn btn-add" onclick="addRow()">Add Item</button>
+
+      <!-- Totals -->
+      <div class="totals-box">
+        <div class="form-group">
+          <input type="number" id="discount" value="0" step="0.01">
+          <label>Discount (%)</label>
+        </div>
+        <div class="form-group">
+          <input type="number" id="tax" value="0" step="0.01">
+          <label>Tax (%)</label>
+        </div>
+        <div class="form-group">
+          <input type="number" id="shipping" value="0" step="0.01">
+          <label>Shipping/Handling</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <textarea id="remarks" rows="4" placeholder=" ">Thank you for your business! Payment is due within 30 days.</textarea>
+        <label>Remarks / Payment Instructions</label>
+      </div>
+
+      <button class="btn btn-primary generate-btn" onclick="generatePDF()">
+        Generate PDF Invoice
+      </button>
+    </div>
+  </div>
+
+  <!-- Hidden PDF Template -->
+  <div id="invoice">
+    <div class="pdf-header">
+      <h1>INVOICE</h1>
+      <div class="pdf-logo">LOGO</div>
+    </div>
+
+    <div class="pdf-info-grid">
+      <div class="pdf-info-box">
+        <strong>From</strong>
+        <div id="pdfCompanyName">Your Company Name</div>
+        <div id="pdfCompanyAddress">123 Street Address</div>
+        <div id="pdfCompanyCity">City, State, ZIPost</div>
+        <div id="pdfCompanyPhone">+123 456 7890</div>
+        <div id="pdfCompanyEmail">email@company.com</div>
+      </div>
+
+      <div class="pdf-info-box">
+        <strong>Bill To</strong>
+        <div id="pdfBillName">Client Name</div>
+        <div id="pdfBillCompany">Client Company Ltd</div>
+        <div id="pdfBillAddress">456 Client Street</div>
+        <div id="pdfBillPhone">+987 654 3210</div>
+        <div id="pdfBillEmail">client@email.com</div>
+      </div>
+    </div>
+
+    <div class="pdf-date-invoice">
+      <strong>Date:</strong> <span id="pdfDate"></span><br>
+      <strong>Invoice #:</strong> <span id="pdfInvoiceNo"></span>
+    </div>
+
+    <div style="margin-top: 20px; font-size: 0.95rem;">
+      <strong>Ship To</strong><br>
+      <span id="pdfShipName"></span><br>
+      <span id="pdfShipCompany"></span><br>
+      <span id="pdfShipAddress"></span><br>
+      <span id="pdfShipPhone"></span>
+    </div>
+
+    <table class="pdf-table">
+      <thead>
+        <tr>
+          <th>DESCRIPTION</th>
+          <th>QTY</th>
+          <th>UNIT PRICE</th>
+          <th>TOTAL</th>
+        </tr>
+      </thead>
+      <tbody id="pdfItemsBody"></tbody>
+    </table>
+
+    <table class="pdf-totals">
+      <tr><td>Subtotal</td><td id="pdfSubtotal">0.00</td></tr>
+      <tr><td>Discount</td><td id="pdfDiscountAmt">0.00</td></tr>
+      <tr><td>Subtotal less Discount</td><td id="pdfAfterDiscount">0.00</td></tr>
+      <tr><td>Tax</td><td id="pdfTaxAmt">0.00</td></tr>
+      <tr><td>Shipping/Handling</td><td id="pdfShipping">0.00</td></tr>
+      <tr class="pdf-total-row"><td>TOTAL</td><td id="pdfTotal">0.00</td></tr>
+    </table>
+    <div class="clearfix"></div>
+
+    <div class="pdf-remarks">
+      <strong>Payment Terms & Remarks</strong><br>
+      <span id="pdfRemarks">Thank you for your business! Payment is due within 30 days.</span>
+    </div>
+
+    <div class="pdf-balance-due">
+      Balance Due: ₦<span id="pdfBalanceDue">0.00</span>
+    </div>
+  </div>
+
+  <script>
+    // Set today
+    document.getElementById('invoiceDate').valueAsDate = new Date();
+
+    function addRow() {
+      const tbody = document.querySelector('#itemsTable tbody');
+      const row = tbody.insertRow();
+      row.innerHTML = `
+        <td><input type="text" class="desc" placeholder="Item description"></td>
+        <td><input type="number" class="qty" value="1" min="1"></td>
+        <td><input type="number" class="price" value="0.00" step="0.01"></td>
+        <td class="lineTotal">0.00</td>
+        <td><button type="button" class="btn btn-remove" onclick="removeRow(this)">×</button></td>
+      `;
+      attachEvents(row);
+      calculateTotals();
+    }
+
+    function removeRow(btn) {
+      btn.closest('tr').remove();
+      calculateTotals();
+    }
+
+    function attachEvents(row) {
+      row.querySelectorAll('input').forEach(input => {
+        input.addEventListener('input', calculateTotals);
+      });
+    }
+
+    // Initial events
+    document.querySelectorAll('#itemsTable tbody tr').forEach(attachEvents);
+    ['discount', 'tax', 'shipping'].forEach(id => {
+      document.getElementById(id).addEventListener('input', calculateTotals);
+    });
+
+    function calculateTotals() {
+      let subtotal = 0;
+      document.querySelectorAll('#itemsTable tbody tr').forEach(row => {
+        const qty = parseFloat(row.querySelector('.qty').value) || 0;
+        const price = parseFloat(row.querySelector('.price').value) || 0;
+        const lineTotal = qty * price;
+        row.querySelector('.lineTotal').textContent = lineTotal.toFixed(2);
+        subtotal += lineTotal;
+      });
+
+      const discountPct = parseFloat(document.getElementById('discount').value) || 0;
+      const discountAmt = subtotal * (discountPct / 100);
+      const afterDiscount = subtotal - discountAmt;
+      const taxPct = parseFloat(document.getElementById('tax').value) || 0;
+      const taxAmt = afterDiscount * (taxPct / 100);
+      const shipping = parseFloat(document.getElementById('shipping').value) || 0;
+      const total = afterDiscount + taxAmt + shipping;
+
+      document.getElementById('pdfSubtotal').textContent = subtotal.toFixed(2);
+      document.getElementById('pdfDiscountAmt').textContent = discountAmt.toFixed(2);
+      document.getElementById('pdfAfterDiscount').textContent = afterDiscount.toFixed(2);
+      document.getElementById('pdfTaxAmt').textContent = taxAmt.toFixed(2);
+      document.getElementById('pdfShipping').textContent = shipping.toFixed(2);
+      document.getElementById('pdfTotal').textContent = total.toFixed(2);
+      document.getElementById('pdfBalanceDue').textContent = total.toFixed(2);
+    }
+
+    async function generatePDF() {
+      calculateTotals();
+
+      // Fill PDF template
+      const fields = ['companyName','companyAddress','companyCity','companyPhone','companyEmail','invoiceNo','invoiceDate','billName','billCompany','billAddress','billPhone','billEmail','remarks'];
+      fields.forEach(f => {
+        const el = document.getElementById('pdf' + f.charAt(0).toUpperCase() + f.slice(1));
+        if (el) el.textContent = document.getElementById(f).value;
+      });
+
+      // Ship To
+      const ship = ['Name','Company','Address','Phone'].reduce((obj, field) => {
+        const val = document.getElementById('ship' + field).value;
+        obj['pdfShip' + field] = val || document.getElementById('bill' + field).value;
+        return obj;
+      }, {});
+      Object.keys(ship).forEach(k => document.getElementById(k).textContent = ship[k]);
+
+      // Items
+      const pdfBody = document.getElementById('pdfItemsBody');
+      pdfBody.innerHTML = '';
+      document.querySelectorAll('#itemsTable tbody tr').forEach(row => {
+        const cells = row.querySelectorAll('input, .lineTotal');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="padding:10px;">${cells[0].value}</td>
+          <td style="padding:10px; text-align:center;">${cells[1].value}</td>
+          <td style="padding:10px; text-align:right;">${parseFloat(cells[2].value).toFixed(2)}</td>
+          <td style="padding:10px; text-align:right;">${cells[3].textContent}</td>
+        `;
+        pdfBody.appendChild(tr);
+      });
+
+      document.getElementById('invoice').style.display = 'block';
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const canvas = await html2canvas(document.getElementById('invoice'), { scale: 2 });
+      const imgData = canvas.toDataURL('image/png');
+      const imgWidth = 210;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+      document.getElementById('invoice').style.display = 'none';
+
+      pdf.save(`Invoice_${document.getElementById('invoiceNo').value}.pdf`);
+    }
+  </script>
+</body>
+</html>
